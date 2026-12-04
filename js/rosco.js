@@ -60,10 +60,21 @@
   const elResultsBoard = document.getElementById("results-board");
   const elScoreTotal = document.getElementById("score-total");
   const elBtnRestart = document.getElementById("btn-restart");
+  const elResultsEntrefaseVideo = document.getElementById("results-entrefase-video");
+  if (elResultsEntrefaseVideo) {
+    elResultsEntrefaseVideo.defaultMuted = false;
+    elResultsEntrefaseVideo.muted = false;
+    elResultsEntrefaseVideo.addEventListener("play", function () {
+      elResultsEntrefaseVideo.muted = false;
+      if (elResultsEntrefaseVideo.volume < 0.01) elResultsEntrefaseVideo.volume = 1;
+    });
+  }
   const elRoscoIntroMusic = document.getElementById("rosco-intro-music");
   if (elRoscoIntroMusic) elRoscoIntroMusic.volume = 0.3;
   const elRoscoBgMusic = document.getElementById("rosco-bg-music");
   if (elRoscoBgMusic) elRoscoBgMusic.volume = 0.12;
+  const elRoscoResultsBgMusic = document.getElementById("rosco-results-bg-music");
+  if (elRoscoResultsBgMusic) elRoscoResultsBgMusic.volume = 0.12;
   const elRoscoSfxGood = document.getElementById("rosco-sfx-good");
   if (elRoscoSfxGood) elRoscoSfxGood.volume = 0.8;
   const elRoscoSfxBad = document.getElementById("rosco-sfx-bad");
@@ -272,6 +283,83 @@
       elRoscoBgMusic.currentTime = 0;
     } catch (err) {
       /* ignore */
+    }
+  }
+
+  function tryPlayResultsBgMusic() {
+    if (!elRoscoResultsBgMusic) return;
+    if (!elResults || elResults.classList.contains("hidden")) return;
+    pauseIntroMusic();
+    pauseRoscoBgMusic();
+    elRoscoResultsBgMusic.loop = true;
+    elRoscoResultsBgMusic.muted = false;
+    if (!elRoscoResultsBgMusic.paused) return;
+    const maybePromise = elRoscoResultsBgMusic.play();
+    if (!maybePromise || typeof maybePromise.then !== "function") return;
+    maybePromise.catch(function () {});
+  }
+
+  function pauseResultsBgMusic() {
+    if (!elRoscoResultsBgMusic) return;
+    elRoscoResultsBgMusic.pause();
+    try {
+      elRoscoResultsBgMusic.currentTime = 0;
+    } catch (err) {
+      /* ignore */
+    }
+  }
+
+  function stopResultsEntrefaseVideo() {
+    if (!elResultsEntrefaseVideo) return;
+    elResultsEntrefaseVideo.pause();
+    try {
+      elResultsEntrefaseVideo.currentTime = 0;
+    } catch (err2) {
+      /* ignore */
+    }
+    elResultsEntrefaseVideo.preload = "none";
+  }
+
+  function prepareResultsEntrefaseVideo() {
+    if (!elResultsEntrefaseVideo) return;
+    const v = elResultsEntrefaseVideo;
+    v.preload = "auto";
+    v.defaultMuted = false;
+    v.muted = false;
+    v.volume = 1;
+    try {
+      v.load();
+    } catch (err) {
+      /* ignore */
+    }
+
+    function startPlayback() {
+      try {
+        v.currentTime = 0;
+      } catch (err3) {
+        /* ignore */
+      }
+      const p = v.play();
+      if (p && typeof p.then === "function") {
+        p.then(function () {
+          v.muted = false;
+        }).catch(function () {});
+      }
+    }
+
+    function onCanPlay() {
+      v.removeEventListener("canplay", onCanPlay);
+      startPlayback();
+    }
+    v.addEventListener("canplay", onCanPlay);
+    try {
+      v.load();
+    } catch (err4) {
+      /* ignore */
+    }
+    if (v.readyState >= 2) {
+      v.removeEventListener("canplay", onCanPlay);
+      startPlayback();
     }
   }
 
@@ -484,6 +572,8 @@
     elIntro.classList.add("hidden");
     elScreen.classList.add("hidden");
     elResults.classList.remove("hidden");
+    tryPlayResultsBgMusic();
+    prepareResultsEntrefaseVideo();
 
     if (elScoreTotal) {
       elScoreTotal.textContent = String(QUIZ_TOTAL + PRICE_TOTAL + HANGMAN_TOTAL + ELECTION_TOTAL + 1);
@@ -562,6 +652,7 @@
   elBtnRestart.addEventListener("click", function () {
     pauseIntroMusic();
     pauseRoscoBgMusic();
+    pauseResultsBgMusic();
     clearTurnTimer();
     window.PEKEHIME_SESSION.clear();
     window.location.href = "index.html";
@@ -574,6 +665,10 @@
 
   document.addEventListener("visibilitychange", function () {
     if (document.hidden) return;
+    if (elResults && !elResults.classList.contains("hidden")) {
+      tryPlayResultsBgMusic();
+      return;
+    }
     if (elScreen && !elScreen.classList.contains("hidden") && elRoscoBgMusic && elRoscoBgMusic.paused) {
       tryPlayRoscoBgMusic();
     }
@@ -582,6 +677,7 @@
   window.addEventListener("pagehide", function () {
     pauseIntroMusic();
     pauseRoscoBgMusic();
+    pauseResultsBgMusic();
     clearTurnTimer();
   });
 })();

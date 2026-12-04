@@ -31,6 +31,7 @@
           <h4 class="start-heading interphase-title">Las preguntas seran entradas de la pokedex de pokemon, y hay que adivinar el pokemon que empieza por esa letra.</h4>
           <h4 class="start-heading interphase-title">Primera vuelta: 30 s por turno; desde la segunda vuelta: 15 s y una pista extra.</h4>
           <h4 class="start-heading interphase-title">Acierto: +1 por letra; fallo o tiempo agotado: -1.</h4>
+          <h4 class="start-heading interphase-title">Si pasaspalabra solo saltaras turno y no perderas puntos</h4>
           <h4 class="start-heading interphase-title">Si fallas, la letra queda pendiente. Al acabar la vuelta se repiten las pendientes.</h4>
           <div class="actions interphase-actions">
             <button type="button" class="btn btn-primary btn-large" id="btn-rosco-intro-continue">
@@ -103,9 +104,20 @@
 
         <section id="results-screen" class="card results-screen hidden" aria-live="polite">
           <h2 class="results-title">Resultados finales</h2>
-          <p class="results-score">
-            Puntuaciones finales tras <strong id="score-total">0</strong> pruebas.
-          </p>
+          <div class="results-entrefase-video-block question-video-block">
+            <div class="question-video-frame">
+              <video
+                id="results-entrefase-video"
+                class="results-entrefase-video"
+                src="vids/entrefases5.mp4"
+                playsinline
+                preload="none"
+                disablePictureInPicture
+                tabindex="-1"
+                aria-label="Vídeo de entrefase en resultados finales"
+              ></video>
+            </div>
+          </div>
           <div class="results-board-block">
             <p class="results-board-title">Puntuaciones acumuladas</p>
             <ul class="results-board" id="results-board"></ul>
@@ -127,6 +139,13 @@
       id="rosco-bg-music"
       class="visually-hidden"
       src="music/6.mp3"
+      loop
+      preload="auto"
+    ></audio>
+    <audio
+      id="rosco-results-bg-music"
+      class="visually-hidden"
+      src="music/7.mp3"
       loop
       preload="auto"
     ></audio>

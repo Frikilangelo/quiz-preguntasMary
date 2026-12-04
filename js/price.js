@@ -236,10 +236,22 @@
     }
   }
 
+  function getResultsBoardScore(participant, mode) {
+    if (mode === "final" && PRICE_TOTAL > 0) {
+      return getCombinedScore(participant);
+    }
+    return Number(participant.score || 0) + Number(participant.priceScore || 0);
+  }
+
   function renderResultsBoard(mode) {
     if (!elResultsBoard) return;
     elResultsBoard.innerHTML = "";
-    participants.forEach(function (participant) {
+    const orderedParticipants = participants.slice().sort(function (a, b) {
+      const scoreDiff = getResultsBoardScore(b, mode) - getResultsBoardScore(a, mode);
+      if (scoreDiff !== 0) return scoreDiff;
+      return String(a.name || "").localeCompare(String(b.name || ""));
+    });
+    orderedParticipants.forEach(function (participant) {
       const li = document.createElement("li");
       li.className = "results-board-item";
 
@@ -803,7 +815,7 @@
     elResultsTitle.textContent = "Resultados hasta el momento";
     if (elBtnGoHangman) elBtnGoHangman.classList.toggle("hidden", HANGMAN_TOTAL === 0);
     elBtnRestart.classList.toggle("hidden", HANGMAN_TOTAL > 0);
-    elScoreTotal.textContent = String(CLASSIC_TOTAL + PRICE_TOTAL);
+    if (elScoreTotal) elScoreTotal.textContent = String(CLASSIC_TOTAL + PRICE_TOTAL);
     renderResultsBoard("classic");
   }
 

@@ -4,6 +4,7 @@
   const elStart = document.getElementById("start-screen");
   const elBtnStart = document.getElementById("btn-start");
   const elBtnShortcut = document.getElementById("btn-shortcut");
+  const elBtnPeleitas = document.getElementById("btn-peleitas");
   const elParticipantName = document.getElementById("participant-name");
   const elBtnAddParticipant = document.getElementById("btn-add-participant");
   const elParticipantsList = document.getElementById("participants-list");
@@ -184,8 +185,18 @@
     window.location.href = "eleccion.html";
   }
 
+  function goToPeleitas() {
+    window.location.href = "../Peleitas/index.html";
+  }
+
   elStart.addEventListener("click", function (e) {
-    if (e.target.closest("#btn-start") || e.target.closest("#btn-shortcut")) return;
+    if (
+      e.target.closest("#btn-start") ||
+      e.target.closest("#btn-shortcut") ||
+      e.target.closest("#btn-peleitas")
+    ) {
+      return;
+    }
     if (!startVideosActivated) startVideosActivated = true;
     playStartVideos();
     if (elStartMusic && elStartMusic.paused) tryPlayStartMusic();
@@ -198,6 +209,12 @@
   if (elBtnShortcut) {
     elBtnShortcut.addEventListener("click", function () {
       goToElectionShortcut();
+    });
+  }
+
+  if (elBtnPeleitas) {
+    elBtnPeleitas.addEventListener("click", function () {
+      goToPeleitas();
     });
   }
 
