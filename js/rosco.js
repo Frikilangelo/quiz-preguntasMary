@@ -9,7 +9,9 @@
 
   const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
   const ROSCO_FIRST_LAP_TIME_SEC = 30;
-  const ROSCO_LATER_LAP_TIME_SEC = 15;
+  const ROSCO_LATER_LAP_TIME_SEC = 30;
+  const ROSCO_CORRECT_POINTS = 3;
+  const ROSCO_MAX_LAPS = 2;
 
   const QUIZ_TOTAL = Math.min(10, Array.isArray(window.QUIZ_QUESTIONS) ? window.QUIZ_QUESTIONS.length : 0);
   const PRICE_TOTAL = Math.min(10, Array.isArray(window.PRICE_QUESTIONS) ? window.PRICE_QUESTIONS.length : 0);
@@ -83,9 +85,7 @@
   let turnOrder = [];
   let turnPointer = 0;
   const letterQueue = letterBank.slice();
-  let letterStates = letterQueue.map(function () {
-    return "pending";
-  });
+  let letterStates = letterQueue.map(getInitialLetterState);
   let pendingIndices = [];
   let queuePointer = 0;
   let roscoFinished = false;
@@ -93,6 +93,7 @@
   let turnSecondsLeft = ROSCO_FIRST_LAP_TIME_SEC;
   let currentTurnDurationSec = ROSCO_FIRST_LAP_TIME_SEC;
   let roscoLapNumber = 1;
+  let letterHintAudio = null;
   let introAudioUnlockBound = false;
   let introMusicHasPlayed = false;
 
@@ -100,14 +101,40 @@
     return roscoLapNumber <= 1 ? ROSCO_FIRST_LAP_TIME_SEC : ROSCO_LATER_LAP_TIME_SEC;
   }
 
-  function updateRoscoHint(entry) {
-    const showHint = roscoLapNumber >= 2 && entry && String(entry.hint || "").trim() !== "";
-    if (elHintBlock) elHintBlock.classList.toggle("hidden", !showHint);
-    if (showHint && elHintText) {
-      elHintText.textContent = String(entry.hint).trim();
-    } else if (elHintText) {
-      elHintText.textContent = "";
+  function updateRoscoHint() {
+    if (elHintBlock) elHintBlock.classList.add("hidden");
+    if (elHintText) elHintText.textContent = "";
+  }
+
+  function stopLetterHintAudio() {
+    if (!letterHintAudio) return;
+    letterHintAudio.pause();
+    try {
+      letterHintAudio.currentTime = 0;
+    } catch (err) {
+      /* ignore */
     }
+    letterHintAudio = null;
+  }
+
+  function playLetterHintAudio(entry) {
+    stopLetterHintAudio();
+    if (roscoLapNumber < 2 || !entry || !entry.letter) return;
+    const letter = String(entry.letter).trim().toUpperCase();
+    if (!/^[A-Z]$/.test(letter)) return;
+    const audio = new Audio("music/" + letter + ".mp3");
+    audio.preload = "auto";
+    letterHintAudio = audio;
+    const maybePromise = audio.play();
+    if (maybePromise && typeof maybePromise.catch === "function") {
+      maybePromise.catch(function () {
+        if (letterHintAudio === audio) letterHintAudio = null;
+      });
+    }
+  }
+
+  function getInitialLetterState(entry) {
+    return entry && entry.skipped === true ? "skipped" : "pending";
   }
 
   function buildLetterQueue() {
@@ -117,7 +144,8 @@
       if (!entry || typeof entry.letter !== "string") return;
       const key = entry.letter.trim().toUpperCase().charAt(0);
       if (!key || !/^[A-Z]$/.test(key)) return;
-      if (!entry.clue || String(entry.clue).trim() === "") return;
+      const hasClue = Boolean(entry.clue && String(entry.clue).trim() !== "");
+      if (!hasClue && entry.skipped !== true) return;
       byLetter[key] = entry;
     });
     return ALPHABET.filter(function (letter) {
@@ -266,6 +294,7 @@
 
   function tryPlayRoscoBgMusic() {
     if (!elRoscoBgMusic) return;
+    if (roscoLapNumber >= 2) return;
     if (elScreen && elScreen.classList.contains("hidden")) return;
     pauseIntroMusic();
     elRoscoBgMusic.loop = true;
@@ -446,7 +475,7 @@
   function rebuildPendingIndices() {
     pendingIndices = [];
     for (let i = 0; i < letterQueue.length; i += 1) {
-      if (letterStates[i] !== "correct") {
+      if (letterStates[i] !== "correct" && letterStates[i] !== "skipped") {
         pendingIndices.push(i);
       }
     }
@@ -455,12 +484,17 @@
   function allLettersCorrect() {
     if (!letterStates.length) return false;
     return letterStates.every(function (state) {
-      return state === "correct";
+      return state === "correct" || state === "skipped";
     });
   }
 
   function startPendingLap(feedbackMessage) {
+    if (roscoLapNumber >= ROSCO_MAX_LAPS) {
+      finishRosco();
+      return false;
+    }
     roscoLapNumber += 1;
+    pauseRoscoBgMusic();
     rebuildPendingIndices();
     queuePointer = 0;
     if (!pendingIndices.length) {
@@ -489,6 +523,7 @@
     if (elLetterIndex) elLetterIndex.textContent = "Letra " + entry.letter.toUpperCase();
     if (elClueText) elClueText.textContent = entry.clue || "";
     updateRoscoHint(entry);
+    playLetterHintAudio(entry);
     if (elAnswerInput) {
       elAnswerInput.value = "";
       elAnswerInput.disabled = false;
@@ -501,13 +536,14 @@
   function resolveAfterAttempt(outcome) {
     if (roscoFinished || queuePointer >= pendingIndices.length) return;
     clearTurnTimer();
+    stopLetterHintAudio();
     const letterIndex = pendingIndices[queuePointer];
     const scoringPlayerIndex = getActivePlayerIndex();
 
     if (outcome === "correct") {
       playRoscoSfx(elRoscoSfxGood);
       letterStates[letterIndex] = "correct";
-      participants[scoringPlayerIndex].roscoScore += 1;
+      participants[scoringPlayerIndex].roscoScore += ROSCO_CORRECT_POINTS;
     } else if (outcome === "wrong") {
       playRoscoSfx(elRoscoSfxBad);
       letterStates[letterIndex] = "failed";
@@ -549,7 +585,7 @@
     const wasCorrect = isAnswerCorrect(entry, raw);
     if (elFeedback) {
       elFeedback.textContent = wasCorrect
-        ? "Correcto (+1)."
+        ? "Correcto (+" + ROSCO_CORRECT_POINTS + ")."
         : "Incorrecto (-1). La letra queda fallada (amarillo).";
     }
     resolveAfterAttempt(wasCorrect ? "correct" : "wrong");
@@ -613,6 +649,7 @@
   function finishRosco() {
     if (roscoFinished) return;
     clearTurnTimer();
+    stopLetterHintAudio();
     if (elScreen) elScreen.classList.remove("timer-low", "timer-critical");
     window.PEKEHIME_SESSION.save(participants);
     showFinalResults();
@@ -628,9 +665,7 @@
     turnOrder = buildTurnOrder();
     turnPointer = 0;
     roscoLapNumber = 1;
-    letterStates = letterQueue.map(function () {
-      return "pending";
-    });
+    letterStates = letterQueue.map(getInitialLetterState);
     rebuildPendingIndices();
     queuePointer = 0;
 
@@ -654,6 +689,7 @@
     pauseRoscoBgMusic();
     pauseResultsBgMusic();
     clearTurnTimer();
+    stopLetterHintAudio();
     window.PEKEHIME_SESSION.clear();
     window.location.href = "index.html";
   });
@@ -679,5 +715,6 @@
     pauseRoscoBgMusic();
     pauseResultsBgMusic();
     clearTurnTimer();
+    stopLetterHintAudio();
   });
 })();

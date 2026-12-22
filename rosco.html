@@ -24,15 +24,17 @@
       <main class="main">
         <section id="rosco-intro-screen" class="card interphase-screen" aria-live="polite">
           <h1 class="start-heading0 interphase-title interphase-main-title">
-            - La vida trata sobre hacer decisiones consecutivas -
+            - Prueba final -
           </h1>
-          <h2 class="start-heading interphase-title">Aparecera un rosco con las letras del abecedario</h2>
-          <h4 class="start-heading interphase-title">Todos los jugadores participan por turnos, empezando por el que tenga menos puntos.</h4>
-          <h4 class="start-heading interphase-title">Las preguntas seran entradas de la pokedex de pokemon, y hay que adivinar el pokemon que empieza por esa letra.</h4>
-          <h4 class="start-heading interphase-title">Primera vuelta: 30 s por turno; desde la segunda vuelta: 15 s y una pista extra.</h4>
-          <h4 class="start-heading interphase-title">Acierto: +1 por letra; fallo o tiempo agotado: -1.</h4>
-          <h4 class="start-heading interphase-title">Si pasaspalabra solo saltaras turno y no perderas puntos</h4>
-          <h4 class="start-heading interphase-title">Si fallas, la letra queda pendiente. Al acabar la vuelta se repiten las pendientes.</h4>
+          <h2 class="start-heading interphase-title">- Aparecera un rosco con las letras del abecedario</h2>
+          <h4 class="start-heading interphase-title">- Todos los jugadores participan por turnos, empezando por el que tenga menos puntos.</h4>
+          <h4 class="start-heading interphase-title">- Las preguntas seran titulos de canciones de Raphael, los cuales empezaran por la letra correspondiente (algunos no existen, asi que estan marcados).</h4>
+	  <h4 class="start-heading interphase-title">- Las pistas son sinónimos del titulo de la canción.</h4>
+          <h4 class="start-heading interphase-title">- Todas las vueltas: 30 s por turno.</h4>
+          <h4 class="start-heading interphase-title">- Desde la segunda vuelta: pista musical al inicio de cada turno.</h4>
+          <h4 class="start-heading interphase-title">- Acierto: +3 por letra; fallo o tiempo agotado: -1.</h4>
+          <h4 class="start-heading interphase-title">- Si seleccionas pasaspalabra solo saltaras turno y no perderas puntos</h4>
+          <h4 class="start-heading interphase-title">- Si fallas, la letra queda pendiente y se repite en la segunda vuelta. Solo hay dos vueltas: al acabar la segunda, termina la prueba.</h4>
           <div class="actions interphase-actions">
             <button type="button" class="btn btn-primary btn-large" id="btn-rosco-intro-continue">
               Continuar
@@ -69,18 +71,13 @@
                   src="img/pokeball.png"
                   alt=""
                   class="rosco-wheel-center-image"
-                  width="116"
-                  height="116"
+                  width="176"
+                  height="176"
                 />
               </div>
             </div>
 
             <h2 class="question rosco-clue" id="rosco-clue-text"></h2>
-
-            <div class="rosco-hint-block hidden" id="rosco-hint-block" aria-live="polite">
-              <p class="rosco-hint-label">Pista</p>
-              <p class="rosco-hint-text" id="rosco-hint-text"></p>
-            </div>
 
             <div class="rosco-answer-row">
               <input

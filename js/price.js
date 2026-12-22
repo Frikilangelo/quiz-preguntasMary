@@ -51,9 +51,6 @@
   const elPriceVideoBlock = document.getElementById("price-video-block");
   const elPriceQuestionVideo = document.getElementById("price-question-video");
   const elPriceQuestionVideoIframe = document.getElementById("price-question-video-iframe");
-  const elPriceImageBlock = document.getElementById("price-image-block");
-  const elPriceImageFrame = document.getElementById("price-image-frame");
-  const elPriceQuestionImage = document.getElementById("price-question-image");
   const elPriceQuestionIndex = document.getElementById("price-question-index");
   const elPriceInputs = document.getElementById("price-inputs");
   const elPriceFeedback = document.getElementById("price-feedback");
@@ -393,33 +390,6 @@
   }
 
 
-  function applyPriceImage(questionNumber) {
-    if (!elPriceImageBlock || !elPriceImageFrame || !elPriceQuestionImage) return;
-
-    elPriceImageBlock.classList.remove("hidden");
-    elPriceImageFrame.classList.remove("price-image-frame-missing");
-    elPriceQuestionImage.classList.remove("hidden");
-    elPriceQuestionImage.alt = "Imagen de la pregunta de precio " + String(questionNumber);
-
-    const candidates = IMAGE_EXTENSIONS.map(function (ext) {
-      return "img/precio" + String(questionNumber) + "." + ext;
-    });
-    let candidateIndex = 0;
-
-    elPriceQuestionImage.onerror = function () {
-      candidateIndex += 1;
-      if (candidateIndex < candidates.length) {
-        elPriceQuestionImage.src = candidates[candidateIndex];
-        return;
-      }
-
-      elPriceImageFrame.classList.add("price-image-frame-missing");
-      elPriceQuestionImage.classList.add("hidden");
-    };
-
-    elPriceQuestionImage.src = candidates[candidateIndex];
-  }
-
 
 
   function clearPriceTimer() {
@@ -673,7 +643,6 @@
     if (elPriceQuestionIndex) elPriceQuestionIndex.textContent = "p" + String(priceIndex + 1);
     elPriceInputs.innerHTML = "";
     applyPriceVideo(q, priceIndex);
-    applyPriceImage(priceIndex + 1);
 
     participants.forEach(function (participant, participantIndex) {
       const row = document.createElement("div");
